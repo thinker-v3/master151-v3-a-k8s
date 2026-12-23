@@ -1,0 +1,129 @@
+# -----------------------------------------------------------------------------
+# k9s 白色背景皮肤（与 75/131 历史环境一致，基于 In the Navy 白底魔改版）
+# 关键色一律用 #RRGGBB 十六进制，避免具名色被 SecureCRT 调色板降级为灰/深蓝
+# 配套：/root/.config/k9s/config.yaml -> k9s.ui.skin: light
+#       /root/.bashrc -> export TERM=xterm-256color ; export COLORTERM=truecolor
+# -----------------------------------------------------------------------------
+
+# Styles...
+fg: &fg "#000000"
+bg: &bg "#ffffff"
+blue: &blue "#1976d2"
+sky: &sky "#bbdefb"
+steel: &steel "#546e7a"
+dark: &dark "#263238"
+alice: &alice "#e3f2fd"
+corn: &corn "#1976d2"
+err: &err "#c62828"
+royal: &royal "#1565c0"
+slate: &slate "#607d8b"
+gray: &gray "#78909c"
+cadet: &cadet "#1976d2"
+powder: &powder "#e3f2fd"
+aqua: &aqua "#aed6f1"
+mslate: &mslate "#3949ab"
+
+# Skin...
+k9s:
+  body:
+    fgColor: *fg
+    bgColor: *bg
+    logoColor: *blue
+  prompt:
+    fgColor: *fg
+    bgColor: *bg
+    suggestColor: *cadet
+    border:
+      command: *blue
+      default: *steel
+  info:
+    fgColor: *steel
+    sectionColor: *blue
+    cpuColor: *blue
+    memColor: *cadet
+    k9sRevColor: *blue
+  help:
+    fgColor: *fg
+    bgColor: *bg
+    sectionColor: *blue
+    keyColor: *corn
+    numKeyColor: *cadet
+  dialog:
+    fgColor: *fg
+    bgColor: *bg
+    buttonFgColor: *fg
+    buttonBgColor: *powder
+    buttonFocusFgColor: "#000000"
+    buttonFocusBgColor: "#aed6f1"
+    labelFgColor: *mslate
+    fieldFgColor: *fg
+  frame:
+    border:
+      fgColor: *steel
+      focusColor: *blue
+    menu:
+      fgColor: *dark
+      fgStyle: "normal"
+      keyColor: *corn
+      numKeyColor: *cadet
+    crumbs:
+      fgColor: *bg
+      bgColor: *blue
+      activeColor: *sky
+    status:
+      newColor: *blue
+      modifyColor: *powder
+      addColor: *sky
+      pendingColor: *corn
+      errorColor: *err
+      highlightColor: *royal
+      killColor: *slate
+      completedColor: *gray
+    title:
+      fgColor: *cadet
+      bgColor: *bg
+      highlightColor: *sky
+      counterColor: *slate
+      filterColor: *blue
+  views:
+    table:
+      fgColor: *fg
+      bgColor: *bg
+      cursorFgColor: "#000000"
+      cursorBgColor: "#aed6f1"
+      markColor: *mslate
+      header:
+        fgColor: "#ffffff"
+        bgColor: "#1976d2"
+        sorterColor: *sky
+    xray:
+      fgColor: *blue
+      bgColor: *bg
+      cursorColor: *dark
+      graphicColor: *mslate
+      showIcons: false
+    charts:
+      bgColor: *bg
+      defaultDialColors:
+        - *blue
+        - *err
+      defaultChartColors:
+        - *blue
+        - *err
+    yaml:
+      keyColor: *steel
+      colonColor: *blue
+      valueColor: *royal
+    logs:
+      fgColor: *dark
+      bgColor: *bg
+      indicator:
+        fgColor: *dark
+        bgColor: *bg
+        toggleOnColor: *steel
+        toggleOffColor: *blue
+    help:
+      fgColor: *steel
+      bgColor: *bg
+      indicator:
+        fgColor: *blue
