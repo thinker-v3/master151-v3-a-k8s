@@ -1,7 +1,7 @@
 # -----------------------------------------------------------------------------
 # k9s 白色背景皮肤（纯白底不动 + 标准 ANSI 彩色字体）
 # 前景色使用标准颜色名（blue/magenta/red/green），16 色/256 色/真彩终端均能显示彩色，
-# 避免 #RRGGBB 在部分终端被降级为默认黑色；背景色保持 #ffffff 及蓝底高亮不变。
+# 避免 #RRGGBB 在部分终端被降级为默认黑色；所有背景统一纯白 #ffffff（含光标行/按钮/面包屑）。
 # 配套：/root/.config/k9s/config.yaml -> k9s.ui.skin: light
 #       /usr/local/bin/k9s wrapper -> export TERM=xterm ; unset COLORTERM（强制标准 ANSI 16 色）
 # -----------------------------------------------------------------------------
@@ -54,10 +54,10 @@ k9s:
   dialog:
     fgColor: *fg
     bgColor: *bg
-    buttonFgColor: "black"
-    buttonBgColor: "#2160d3"
-    buttonFocusFgColor: "black"
-    buttonFocusBgColor: "#0184bc"
+    buttonFgColor: *blue
+    buttonBgColor: *bg
+    buttonFocusFgColor: *corn
+    buttonFocusBgColor: *bg
     labelFgColor: *corn
     fieldFgColor: *blue
   frame:
@@ -70,8 +70,8 @@ k9s:
       keyColor: *corn
       numKeyColor: *corn
     crumbs:
-      fgColor: "black"
-      bgColor: "#2160d3"
+      fgColor: *blue
+      bgColor: *bg
       activeColor: *corn
     status:
       newColor: *cadet
@@ -92,8 +92,8 @@ k9s:
     table:
       fgColor: *fg
       bgColor: *bg
-      cursorFgColor: "black"
-      cursorBgColor: "#2160d3"
+      cursorFgColor: *corn
+      cursorBgColor: *bg
       markColor: *corn
       header:
         fgColor: *steel

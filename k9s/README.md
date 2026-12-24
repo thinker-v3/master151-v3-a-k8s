@@ -6,7 +6,7 @@
 
 - 生效文件：`skins/light.yaml`（k9s v0.60 新皮肤格式），部署位置每台节点 `/root/.config/k9s/skins/light.yaml`，由 `config.yaml` 的 `k9s.ui.skin: light` 启用
 - 旧格式参考：`config/skin.yml`（v0.60 之前路径，仅留档）
-- 效果：纯白背景 `#ffffff` 不变；字体全部使用标准 ANSI 彩色名（正文/标题/信息 `blue`、快捷键/面包屑高亮 `magenta`、错误/YAML key `red`、就绪状态 `green`），16 色 / 256 色 / 真彩终端均可显示彩色，避免 `#RRGGBB` 在部分终端降级为默认黑字；蓝底高亮行配黑字保证对比度
+- 效果：所有背景统一纯白 `#ffffff`（含光标行、按钮、面包屑）；字体全部使用标准 ANSI 彩色名（正文/标题/信息 `blue`、光标行/快捷键/高亮 `magenta`、错误/YAML key `red`、就绪状态 `green`），避免 `#RRGGBB` 在部分终端降级为默认黑字
 
 ## 使用
 
