@@ -9,6 +9,10 @@
 - `TERM=xterm-256color` + `unset COLORTERM`：皮肤中 `navy` 映射为前景 `34`（蓝），`#ffffff` 映射为背景 `107`（纯白）。
 - k9s v0.60 会忽略 `views.table.cursorBgColor`，光标行落回 tview 默认 `44/104`（蓝底），故仍需 PTY 输出过滤统一改写 SGR 为 `34;107`。
 
+## v5：修复 Ctrl+C 导致 wrapper 崩溃
+
+Ctrl+C 会向前台进程组（即 wrapper）发 SIGINT；Python 默认抛 `KeyboardInterrupt`，导致 wrapper 打印 traceback 并异常退出、k9s 随之乱套。v5 捕获 SIGINT 并向子进程 PTY 写入 `\x03`（VINTR），由内核向 k9s 发送 SIGINT 正常退出；同时忽略 SIGPIPE/SIGQUIT、转发 SIGTERM，`waitpid` 可重入。实测方向键、`/argocd` 过滤、Ctrl+C 退出码 0，无 traceback。
+
 ## v4：修复 v3 按键失灵 / 画面重叠
 
 v3 的 `os.write()` 未做完整写入循环，大刷新量或连续按键时会静默丢字节，导致画面重叠、方向键和功能键失灵。v4 修复：

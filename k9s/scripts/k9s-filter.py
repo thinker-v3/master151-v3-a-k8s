@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""k9s PTY output filter (v4) — pure white background + blue font, zero input lag.
+"""k9s PTY output filter (v5) — pure white + blue font, native keys & signals.
 
 Background: k9s v0.60 ignores views.table.cursorBgColor and falls back to tview's
 default 44/104 (blue background), while this web terminal renders ANSI 47 as gray
@@ -13,6 +13,9 @@ v4 fixes:
   * write_all() loop on every write (no partial-write byte loss);
   * hold back only an incomplete SGR escape sequence at chunk boundaries;
   * every SGR rewritten to 34;107 (blue on bright-white) preserving 0/1/22.
+v5 fixes:
+  * SIGINT/SIGTERM forwarding: Ctrl+C no longer raises KeyboardInterrupt in the
+    Python wrapper (which previously crashed with traceback and broke k9s).
 """
 import fcntl
 import os
@@ -91,6 +94,21 @@ def main():
 
     sync_winsize(0, fd)
     signal.signal(signal.SIGWINCH, lambda *_: sync_winsize(0, fd))
+    signal.signal(signal.SIGPIPE, signal.SIG_IGN)
+    signal.signal(signal.SIGQUIT, signal.SIG_IGN)
+
+    # Ctrl+C in the user's terminal sends SIGINT to the outer foreground group
+    # (this wrapper). If unhandled, Python raises KeyboardInterrupt and crashes
+    # with a traceback instead of letting k9s exit cleanly. Forward VINTR (\x03)
+    # into the child's PTY so the kernel sends SIGINT to k9s's foreground group.
+    def on_sigint(_signum, _frame):
+        try:
+            os.write(fd, b"\x03")
+        except OSError:
+            pass
+
+    signal.signal(signal.SIGINT, on_sigint)
+    signal.signal(signal.SIGTERM, lambda *_: os.kill(pid, signal.SIGTERM))
 
     def input_loop():
         try:
@@ -135,7 +153,12 @@ def main():
             if safe and not write_all(1, patch(safe)):
                 break
     finally:
-        _, status = os.waitpid(pid, 0)
+        while True:
+            try:
+                _, status = os.waitpid(pid, 0)
+                break
+            except InterruptedError:
+                continue
         sys.exit(os.waitstatus_to_exitcode(status) if hasattr(os, "waitstatus_to_exitcode") else status >> 8)
 
 
