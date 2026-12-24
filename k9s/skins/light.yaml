@@ -1,30 +1,30 @@
 # -----------------------------------------------------------------------------
-# k9s 白色背景皮肤（纯白底 + 深炭灰文字 + 蓝/橙/绿/紫层次配色）
-# 与历史环境 config/skin.yml（官方 one-light 白底版）视觉一致，避免纯黑文字生硬无层次
-# 关键色一律用 #RRGGBB 十六进制，避免 SecureCRT 调色板降级
+# k9s 白色背景皮肤（纯白底不动 + 标准 ANSI 彩色字体）
+# 前景色使用标准颜色名（blue/magenta/red/green），16 色/256 色/真彩终端均能显示彩色，
+# 避免 #RRGGBB 在部分终端被降级为默认黑色；背景色保持 #ffffff 及蓝底高亮不变。
 # 配套：/root/.config/k9s/config.yaml -> k9s.ui.skin: light
 #       /root/.bashrc -> export TERM=xterm-256color ; export COLORTERM=truecolor
 # -----------------------------------------------------------------------------
 
 # Styles...
-fg: &fg "#22252a"
+fg: &fg "blue"
 bg: &bg "#ffffff"
-blue: &blue "#2160d3"
+blue: &blue "blue"
 sky: &sky "#d0e4ff"
-steel: &steel "#475467"
-dark: &dark "#22252a"
+steel: &steel "blue"
+dark: &dark "blue"
 alice: &alice "#eaf2ff"
-corn: &corn "#c18401"
-err: &err "#d92d20"
-royal: &royal "#175cd3"
-slate: &slate "#667085"
-gray: &gray "#98a2b3"
-cadet: &cadet "#0184bc"
+corn: &corn "magenta"
+err: &err "red"
+royal: &royal "blue"
+slate: &slate "magenta"
+gray: &gray "blue"
+cadet: &cadet "blue"
 powder: &powder "#eaf2ff"
 aqua: &aqua "#b2ddf5"
-mslate: &mslate "#a626a4"
-green: &green "#067647"
-highlight: &highlight "#d0d5dd"
+mslate: &mslate "magenta"
+green: &green "green"
+highlight: &highlight "blue"
 
 # Skin...
 k9s:
@@ -54,10 +54,10 @@ k9s:
   dialog:
     fgColor: *fg
     bgColor: *bg
-    buttonFgColor: *bg
-    buttonBgColor: *blue
-    buttonFocusFgColor: *bg
-    buttonFocusBgColor: *cadet
+    buttonFgColor: "black"
+    buttonBgColor: "#2160d3"
+    buttonFocusFgColor: "black"
+    buttonFocusBgColor: "#0184bc"
     labelFgColor: *corn
     fieldFgColor: *blue
   frame:
@@ -70,8 +70,8 @@ k9s:
       keyColor: *corn
       numKeyColor: *corn
     crumbs:
-      fgColor: *bg
-      bgColor: *blue
+      fgColor: "black"
+      bgColor: "#2160d3"
       activeColor: *corn
     status:
       newColor: *cadet
@@ -81,7 +81,7 @@ k9s:
       errorColor: *err
       highlightColor: *corn
       killColor: *mslate
-      completedColor: *gray
+      completedColor: *green
     title:
       fgColor: *blue
       bgColor: *bg
@@ -92,8 +92,8 @@ k9s:
     table:
       fgColor: *fg
       bgColor: *bg
-      cursorFgColor: *bg
-      cursorBgColor: *blue
+      cursorFgColor: "black"
+      cursorBgColor: "#2160d3"
       markColor: *corn
       header:
         fgColor: *steel
