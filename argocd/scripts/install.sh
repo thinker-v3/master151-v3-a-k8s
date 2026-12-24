@@ -5,7 +5,7 @@ VERSION="${ARGOCD_VERSION:-v3.6.7}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 MANIFEST="${SCRIPT_DIR}/../manifests/argocd-${VERSION}.yaml"
 PATCH="${SCRIPT_DIR}/../manifests/argocd-patch-nodeport.yaml"
-ADMIN_PASS_HASH="${ADMIN_PASS_HASH:-\$2a\$10\$tJhYWG3V1W0rkX.bTiOFn.G.hTMzP0.ezS476IO4nVKoBRJUnkGpG}"
+ADMIN_PASS_HASH="${ADMIN_PASS_HASH:-\$2a\$10\$zKTyeJyi.ln8wJyLtGAV/OF1u8iWn/qOxKgP5IJN.wfJMOyHu2PWa}"
 PROXY="http://10.20.50.4:10809"
 
 echo "=== install Argo CD $VERSION on $(hostname) ==="
@@ -13,9 +13,11 @@ kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply --server-side -n argocd -f "$MANIFEST"
 kubectl apply -n argocd -f "$PATCH"
 
-# 固定管理员密码 admin123（bcrypt 哈希写入 argocd-secret）
+# 固定管理员密码 huzhaofeng1234（bcrypt 哈希写入 argocd-secret）
 kubectl -n argocd patch secret argocd-secret \
   --type=merge -p "{\"stringData\":{\"admin.password\":\"${ADMIN_PASS_HASH}\",\"admin.passwordMtime\":\"$(date -u +%FT%TZ)\"}}"
+kubectl -n argocd rollout restart deploy/argocd-server
+kubectl -n argocd rollout status deploy/argocd-server --timeout=180s
 
 echo "=== 等待组件 ==="
 for d in argocd-server argocd-repo-server argocd-redis argocd-applicationset-controller argocd-dex-server argocd-notifications-controller; do
@@ -36,4 +38,4 @@ argocd version --client --short
 echo "=== 验证 ==="
 kubectl -n argocd get pods -o wide
 kubectl -n argocd get svc argocd-server
-argocd login 10.20.50.151:30083 --insecure --grpc-web --username admin --password admin123
+argocd login 10.20.50.151:30083 --insecure --grpc-web --username admin --password huzhaofeng1234
