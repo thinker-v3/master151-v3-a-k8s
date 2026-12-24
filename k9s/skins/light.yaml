@@ -1,27 +1,30 @@
 # -----------------------------------------------------------------------------
-# k9s 白色背景皮肤（与 75/131 历史环境一致，基于 In the Navy 白底魔改版）
-# 关键色一律用 #RRGGBB 十六进制，避免具名色被 SecureCRT 调色板降级为灰/深蓝
+# k9s 白色背景皮肤（纯白底 + 深炭灰文字 + 蓝/橙/绿/紫层次配色）
+# 与历史环境 config/skin.yml（官方 one-light 白底版）视觉一致，避免纯黑文字生硬无层次
+# 关键色一律用 #RRGGBB 十六进制，避免 SecureCRT 调色板降级
 # 配套：/root/.config/k9s/config.yaml -> k9s.ui.skin: light
 #       /root/.bashrc -> export TERM=xterm-256color ; export COLORTERM=truecolor
 # -----------------------------------------------------------------------------
 
 # Styles...
-fg: &fg "#000000"
+fg: &fg "#22252a"
 bg: &bg "#ffffff"
-blue: &blue "#1976d2"
-sky: &sky "#bbdefb"
-steel: &steel "#546e7a"
-dark: &dark "#263238"
-alice: &alice "#e3f2fd"
-corn: &corn "#1976d2"
-err: &err "#c62828"
-royal: &royal "#1565c0"
-slate: &slate "#607d8b"
-gray: &gray "#78909c"
-cadet: &cadet "#1976d2"
-powder: &powder "#e3f2fd"
-aqua: &aqua "#aed6f1"
-mslate: &mslate "#3949ab"
+blue: &blue "#2160d3"
+sky: &sky "#d0e4ff"
+steel: &steel "#475467"
+dark: &dark "#22252a"
+alice: &alice "#eaf2ff"
+corn: &corn "#c18401"
+err: &err "#d92d20"
+royal: &royal "#175cd3"
+slate: &slate "#667085"
+gray: &gray "#98a2b3"
+cadet: &cadet "#0184bc"
+powder: &powder "#eaf2ff"
+aqua: &aqua "#b2ddf5"
+mslate: &mslate "#a626a4"
+green: &green "#067647"
+highlight: &highlight "#d0d5dd"
 
 # Skin...
 k9s:
@@ -32,75 +35,75 @@ k9s:
   prompt:
     fgColor: *fg
     bgColor: *bg
-    suggestColor: *cadet
+    suggestColor: *corn
     border:
       command: *blue
-      default: *steel
+      default: *highlight
   info:
     fgColor: *steel
     sectionColor: *blue
     cpuColor: *blue
     memColor: *cadet
-    k9sRevColor: *blue
+    k9sRevColor: *mslate
   help:
     fgColor: *fg
     bgColor: *bg
-    sectionColor: *blue
+    sectionColor: *mslate
     keyColor: *corn
-    numKeyColor: *cadet
+    numKeyColor: *blue
   dialog:
     fgColor: *fg
     bgColor: *bg
-    buttonFgColor: *fg
-    buttonBgColor: *powder
-    buttonFocusFgColor: "#000000"
-    buttonFocusBgColor: "#aed6f1"
-    labelFgColor: *mslate
-    fieldFgColor: *fg
+    buttonFgColor: *bg
+    buttonBgColor: *blue
+    buttonFocusFgColor: *bg
+    buttonFocusBgColor: *cadet
+    labelFgColor: *corn
+    fieldFgColor: *blue
   frame:
     border:
-      fgColor: *steel
+      fgColor: *highlight
       focusColor: *blue
     menu:
-      fgColor: *dark
+      fgColor: *steel
       fgStyle: "normal"
       keyColor: *corn
-      numKeyColor: *cadet
+      numKeyColor: *corn
     crumbs:
       fgColor: *bg
       bgColor: *blue
-      activeColor: *sky
+      activeColor: *corn
     status:
-      newColor: *blue
-      modifyColor: *powder
-      addColor: *sky
+      newColor: *cadet
+      modifyColor: *blue
+      addColor: *green
       pendingColor: *corn
       errorColor: *err
-      highlightColor: *royal
-      killColor: *slate
+      highlightColor: *corn
+      killColor: *mslate
       completedColor: *gray
     title:
-      fgColor: *cadet
+      fgColor: *blue
       bgColor: *bg
-      highlightColor: *sky
-      counterColor: *slate
+      highlightColor: *mslate
+      counterColor: *fg
       filterColor: *blue
   views:
     table:
       fgColor: *fg
       bgColor: *bg
-      cursorFgColor: "#000000"
-      cursorBgColor: "#aed6f1"
-      markColor: *mslate
+      cursorFgColor: *bg
+      cursorBgColor: *blue
+      markColor: *corn
       header:
-        fgColor: "#ffffff"
-        bgColor: "#1976d2"
-        sorterColor: *sky
+        fgColor: *steel
+        bgColor: *bg
+        sorterColor: *cadet
     xray:
       fgColor: *blue
       bgColor: *bg
-      cursorColor: *dark
-      graphicColor: *mslate
+      cursorColor: *fg
+      graphicColor: *corn
       showIcons: false
     charts:
       bgColor: *bg
@@ -111,17 +114,17 @@ k9s:
         - *blue
         - *err
     yaml:
-      keyColor: *steel
-      colonColor: *blue
-      valueColor: *royal
+      keyColor: *err
+      colonColor: *steel
+      valueColor: *fg
     logs:
-      fgColor: *dark
+      fgColor: *fg
       bgColor: *bg
       indicator:
-        fgColor: *dark
+        fgColor: *blue
         bgColor: *bg
-        toggleOnColor: *steel
-        toggleOffColor: *blue
+        toggleOnColor: *err
+        toggleOffColor: *gray
     help:
       fgColor: *steel
       bgColor: *bg

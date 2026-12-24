@@ -4,9 +4,9 @@
 
 ## 皮肤
 
-- 交付文件：`config/skin.yml`（基于官方 `one-light` 调整，所有背景色统一为 `#ffffff`）
-- 部署位置：每台节点 `/root/.config/k9s/skin.yml`
-- 效果：白色背景、深色文字（`#22252a`）、蓝色主题色（`#2160d3`）、光标行蓝底白字
+- 生效文件：`skins/light.yaml`（k9s v0.60 新皮肤格式），部署位置每台节点 `/root/.config/k9s/skins/light.yaml`，由 `config.yaml` 的 `k9s.ui.skin: light` 启用
+- 旧格式参考：`config/skin.yml`（v0.60 之前路径，仅留档）
+- 效果：纯白背景 `#ffffff`、深炭灰正文 `#22252a`（非纯黑）、蓝色主题 `#2160d3`、橙色快捷键 `#c18401`、紫色标题 `#a626a4`、青色排序列 `#0184bc`、绿色就绪状态 `#067647`、光标行蓝底白字
 
 ## 使用
 
