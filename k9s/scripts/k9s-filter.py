@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""k9s PTY output filter (v7) — pure white + blue font, raw-mode hotkeys, Shift+arrows.
+"""k9s PTY output filter (v8) — pure white + blue font, Shift+arrows & column cursor.
 
 Background: k9s v0.60 ignores views.table.cursorBgColor and falls back to tview's
 default 44/104 (blue background), while this web terminal renders ANSI 47 as gray
@@ -23,7 +23,11 @@ v6 fixes:
     hotkey ever reached k9s.
 v7 fixes:
   * normalize non-standard Shift+arrow encodings emitted by web terminals
-    (\\x1b[C;2, \\x1bO2C, ...) into k9s/tcell's expected \\x1b[1;2C form.
+    (\\x1b[C;2, \\x1bO2C, \\x1bOc, ...) into k9s/tcell's expected \\x1b[1;2C form.
+v8 fixes:
+  * preserve the selected-column header highlight (k9s uses 256-color 38;5;117)
+    as bold+underline blue (1;4;34;107) instead of flattening it to plain blue,
+    so Shift+Left/Right visibly moves the column cursor for Shift+O sorting.
 """
 import fcntl
 import os
@@ -38,8 +42,6 @@ import threading
 BIN = "/usr/local/bin/k9s.bin"
 SGR_RE = re.compile(rb"\x1b\[([0-9;]*)m")
 PARTIAL_SGR_RE = re.compile(rb"\x1b\[[0-9;]*\Z")
-KEEP = {"0", "1", "22"}
-
 # Web terminals disagree on Shift+arrow encoding. k9s (tcell with
 # TERM=xterm-256color / terminfo kLFT,kRGT,kri,kind) ONLY understands
 # CSI 1;2 <A/B/C/D>. Normalize the other common variants on input.
@@ -82,7 +84,8 @@ def patch(data: bytes) -> bytes:
     def repl(m):
         raw = m.group(1)
         parts = raw.decode("ascii", "ignore").split(";") if raw else []
-        out = ["0"] if not raw else []
+        bold = False
+        selected_col = False
         i = 0
         while i < len(parts):
             p = parts[i]
@@ -90,11 +93,21 @@ def patch(data: bytes) -> bytes:
                 i += 5
                 continue
             if p in ("38", "48") and i + 2 < len(parts) and parts[i + 1] == "5":
+                # tview/k9s highlights the column selected by Shift+Left/Right
+                # with 256-color 38;5;117. Keep it distinguishable as bold+underline
+                # while staying strictly blue-on-white.
+                if p == "38" and parts[i + 2] == "117":
+                    selected_col = True
                 i += 3
                 continue
-            if p in KEEP:
-                out.append(p)
+            if p == "1":
+                bold = True
             i += 1
+        out = []
+        if selected_col:
+            out.extend(["1", "4"])
+        elif bold:
+            out.append("1")
         out.extend(["34", "107"])
         return ("\x1b[" + ";".join(out) + "m").encode("ascii")
 

@@ -9,6 +9,10 @@
 - `TERM=xterm-256color` + `unset COLORTERM`：皮肤中 `navy` 映射为前景 `34`（蓝），`#ffffff` 映射为背景 `107`（纯白）。
 - k9s v0.60 会忽略 `views.table.cursorBgColor`，光标行落回 tview 默认 `44/104`（蓝底），故仍需 PTY 输出过滤统一改写 SGR 为 `34;107`。
 
+## v8：表头列光标可见（Shift+←/→ 选列 → Shift+O 排序）
+
+v7 虽然让 `Shift+←/→` 正常切换表头列，但输出过滤器把选中列高亮 `38;5;117;107` 也统一改写成 `34;107`，导致看不出光标停在哪一列、像是"移不到标题行、没法排序"。v8 在 `patch()` 中识别 k9s/tview 的选中列前景 `38;5;117`，单独渲染为**粗体+下划线蓝字**（`1;4;34;107`），背景仍为纯白 `107`，其余文本仍是普通蓝字 `34;107`。实测 `Shift+→` 依次高亮 NAMESPACE→NAME→PF…，`Shift+←` 反向并可循环；按大写 `O`（即 `Shift+O`，按选中列排序，再按一次切换升/降序）后表头出现 `↑/↓` 排序箭头。快捷排序还有 `Shift+P`（Namespace）、`Shift+N`（Name）、`Shift+A`（Age）。
+
 ## v7：修复 Shift+方向键（列选择）失灵
 
 k9s v0.60 用 tcell + `TERM=xterm-256color`，只识别标准 CSI 修改键 `\x1b[1;2A/B/C/D`（terminfo `kri/kind/kLFT/kRGT`），其中 `shift-left` = SelectPrevious Column、`shift-right` = SelectNext Column。网页终端常发非标准变体（如 `\x1b[C;2`、`\x1bO2C`、`\x1bOc`），k9s 会直接忽略。
