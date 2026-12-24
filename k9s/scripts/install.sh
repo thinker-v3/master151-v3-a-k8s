@@ -55,7 +55,7 @@ k9s:
 EOF
 
 sed -i '/^export TERM=/d; /^export COLORTERM=/d; /^unset COLORTERM$/d' /root/.bashrc
-echo 'export TERM=xterm' >> /root/.bashrc
+echo 'export TERM=xterm-256color' >> /root/.bashrc
 echo 'unset COLORTERM' >> /root/.bashrc
 
 cat > /usr/local/bin/k9s <<'EOF'

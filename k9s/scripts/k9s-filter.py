@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
-"""k9s PTY output filter (v3): force PURE WHITE background + BLUE foreground.
+"""k9s PTY output filter (v4) — pure white background + blue font, zero input lag.
 
-Why: in the user's web terminal ANSI 47 (white) renders as GRAY #c0c0c0, while
-ANSI 107 (bright white) renders as PURE WHITE #ffffff. Every SGR sequence is
-rewritten so that:
-  * background is always 107 (bright white -> #ffffff), never 47/44/40/48;
-  * foreground is always 34 (blue -> #0000ff), never black/magenta/green/red;
-  * only bold(1)/normal-intensity(22) are kept, dim(2) and reverse(7) dropped.
+Background: k9s v0.60 ignores views.table.cursorBgColor and falls back to tview's
+default 44/104 (blue background), while this web terminal renders ANSI 47 as gray
+#c0c0c0 and ANSI 107 as pure white #ffffff. Filtering at the PTY layer is required.
+
+v3 bug: os.write() was called without a full-write loop, so large redraws and
+keystrokes could be silently truncated -> garbled screen / broken key handling.
+
+v4 fixes:
+  * dedicated stdin->PTY thread (keystrokes never wait on output filtering);
+  * write_all() loop on every write (no partial-write byte loss);
+  * hold back only an incomplete SGR escape sequence at chunk boundaries;
+  * every SGR rewritten to 34;107 (blue on bright-white) preserving 0/1/22.
 """
 import fcntl
 import os
@@ -16,10 +22,30 @@ import select
 import signal
 import sys
 import termios
+import threading
 
 BIN = "/usr/local/bin/k9s.bin"
 SGR_RE = re.compile(rb"\x1b\[([0-9;]*)m")
+PARTIAL_SGR_RE = re.compile(rb"\x1b\[[0-9;]*\Z")
 KEEP = {"0", "1", "22"}
+
+
+def write_all(fd, data: bytes):
+    mv = memoryview(data)
+    while mv:
+        try:
+            n = os.write(fd, mv)
+        except InterruptedError:
+            continue
+        except BlockingIOError:
+            select.select([], [fd], [])
+            continue
+        except OSError:
+            return False
+        if n == 0:
+            return False
+        mv = mv[n:]
+    return True
 
 
 def patch(data: bytes) -> bytes:
@@ -30,7 +56,6 @@ def patch(data: bytes) -> bytes:
         i = 0
         while i < len(parts):
             p = parts[i]
-            # extend 24-bit / 256-color foreground or background sequences
             if p in ("38", "48") and i + 4 < len(parts) and parts[i + 1] == "2":
                 i += 5
                 continue
@@ -39,7 +64,6 @@ def patch(data: bytes) -> bytes:
                 continue
             if p in KEEP:
                 out.append(p)
-            # all other fg/bg codes are overridden by the forced 34;107 below
             i += 1
         out.extend(["34", "107"])
         return ("\x1b[" + ";".join(out) + "m").encode("ascii")
@@ -55,7 +79,7 @@ def sync_winsize(src, dst):
 
 
 def main():
-    os.environ["TERM"] = "xterm"
+    os.environ["TERM"] = "xterm-256color"
     os.environ.pop("COLORTERM", None)
 
     if not os.isatty(0) or not os.isatty(1):
@@ -67,38 +91,50 @@ def main():
 
     sync_winsize(0, fd)
     signal.signal(signal.SIGWINCH, lambda *_: sync_winsize(0, fd))
+
+    def input_loop():
+        try:
+            while True:
+                data = os.read(0, 4096)
+                if not data:
+                    break
+                if not write_all(fd, data):
+                    break
+        except OSError:
+            pass
+        finally:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+    t = threading.Thread(target=input_loop, daemon=True)
+    t.start()
+
     pending = b""
     try:
         while True:
-            r, _, _ = select.select([0, fd], [], [])
-            if 0 in r:
-                try:
-                    data = os.read(0, 65536)
-                except OSError:
-                    data = b""
-                if not data:
-                    break
-                os.write(fd, data)
-            if fd in r:
-                try:
-                    data = os.read(fd, 65536)
-                except OSError:
-                    data = b""
-                if not data:
-                    break
-                pending += data
-                idx = pending.rfind(b"\x1b[")
-                if idx != -1 and b"m" not in pending[idx:]:
-                    safe, pending = pending[:idx], pending[idx:]
-                else:
-                    safe, pending = pending, b""
-                if safe:
-                    os.write(1, patch(safe))
+            try:
+                data = os.read(fd, 65536)
+            except OSError:
+                break
+            if not data:
+                break
+            pending += data
+            hold = 0
+            if pending.endswith(b"\x1b"):
+                hold = 1
+            else:
+                m = PARTIAL_SGR_RE.search(pending)
+                if m:
+                    hold = len(pending) - m.start()
+            if hold:
+                safe, pending = pending[:-hold], pending[-hold:]
+            else:
+                safe, pending = pending, b""
+            if safe and not write_all(1, patch(safe)):
+                break
     finally:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
         _, status = os.waitpid(pid, 0)
         sys.exit(os.waitstatus_to_exitcode(status) if hasattr(os, "waitstatus_to_exitcode") else status >> 8)
 

@@ -1,24 +1,25 @@
 # -----------------------------------------------------------------------------
-# k9s 纯白背景 + 蓝色字体皮肤（v3 定版）
+# k9s 纯白背景 + 蓝色字体皮肤（v4 定版）
 #
 # 用户要求：纯白背景 + 蓝色字体，背景不动。
 # 说明：该网页终端的 ANSI 47(white) 显示为灰色 #c0c0c0；ANSI 107(bright white)
 #       才是纯白 #ffffff。由 /usr/local/bin/k9s wrapper 的 PTY 过滤器统一把
 #       所有背景输出为 107、所有前景输出为 34(blue)，皮肤本身也全设为蓝字白底。
+#       在 TERM=xterm-256color 下，navy 映射为 ANSI 34，#ffffff 映射为 ANSI 107。
 # 配套：/root/.config/k9s/config.yaml -> k9s.ui.skin: light
-#       /usr/local/bin/k9s -> TERM=xterm + /usr/local/lib/k9s/k9s-filter.py
+#       /usr/local/bin/k9s -> TERM=xterm-256color + /usr/local/lib/k9s/k9s-filter.py
 # -----------------------------------------------------------------------------
 
 
-# Styles (ANSI 16 palette only)
-fg: &fg "blue"
+# Styles
+fg: &fg "navy"
 bg: &bg "#ffffff"
-blue: &blue "blue"
-cyan: &cyan "blue"
-fuchsia: &fuchsia "blue"
-red: &red "blue"
-green: &green "blue"
-yellow: &yellow "blue"
+blue: &blue "navy"
+cyan: &cyan "navy"
+fuchsia: &fuchsia "navy"
+red: &red "navy"
+green: &green "navy"
+yellow: &yellow "navy"
 
 # Skin...
 k9s:
