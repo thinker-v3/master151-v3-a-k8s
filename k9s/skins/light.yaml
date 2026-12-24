@@ -1,132 +1,136 @@
 # -----------------------------------------------------------------------------
-# k9s 白色背景皮肤（纯白底不动 + 标准 ANSI 彩色字体）
-# 前景色使用标准颜色名（blue/magenta/red/green），16 色/256 色/真彩终端均能显示彩色，
-# 避免 #RRGGBB 在部分终端被降级为默认黑色；所有背景统一纯白 #ffffff（含光标行/按钮/面包屑）。
-# 配套：/root/.config/k9s/config.yaml -> k9s.ui.skin: light
-#       /usr/local/bin/k9s wrapper -> export TERM=xterm ; unset COLORTERM（强制标准 ANSI 16 色）
+# k9s 白色背景 + 多彩标准 ANSI 字体皮肤（v2，一次性定版）
+#
+# 关键点：
+#   1) 所有背景一律 "#ffffff"：在 TERM=xterm 下映射为 ANSI 47（用户网页终端里的白色），
+#      背景保持不动，不再出现蓝底/黑底。
+#   2) 前景色只用 tcell 能稳定映射到 ANSI 16 色的颜色名：
+#      red/green/lime/yellow/blue/cyan/fuchsia（注意：tcell 中 "magenta" 会退化为蓝色 34，
+#      必须用 "fuchsia" 才输出 ANSI 35 品红；不使用 #RRGGBB 或 24 位真彩）。
+#   3) 不同区域分配不同颜色：正文蓝、快捷键品红、标题红、边框青、表头红、内存绿、
+#      CPU 红、版本青、YAML 键品红/值绿、状态红绿黄青，整体彩色可读。
+# 配套：
+#   /root/.config/k9s/config.yaml -> k9s.ui.skin: light
+#   /usr/local/bin/k9s -> wrapper（TERM=xterm, unset COLORTERM）+ PTY 输出过滤
 # -----------------------------------------------------------------------------
 
-# Styles...
+# Styles (ANSI 16 palette only)
 fg: &fg "blue"
 bg: &bg "#ffffff"
 blue: &blue "blue"
-sky: &sky "#d0e4ff"
-steel: &steel "blue"
-dark: &dark "blue"
-alice: &alice "#eaf2ff"
-corn: &corn "magenta"
-err: &err "red"
-royal: &royal "blue"
-slate: &slate "magenta"
-gray: &gray "blue"
-cadet: &cadet "blue"
-powder: &powder "#eaf2ff"
-aqua: &aqua "#b2ddf5"
-mslate: &mslate "magenta"
+cyan: &cyan "cyan"
+fuchsia: &fuchsia "fuchsia"
+red: &red "red"
 green: &green "green"
-highlight: &highlight "blue"
+yellow: &yellow "yellow"
 
 # Skin...
 k9s:
   body:
     fgColor: *fg
     bgColor: *bg
-    logoColor: *blue
+    logoColor: *fuchsia
   prompt:
-    fgColor: *fg
+    fgColor: *cyan
     bgColor: *bg
-    suggestColor: *corn
+    suggestColor: *fuchsia
     border:
-      command: *blue
-      default: *highlight
+      command: *fuchsia
+      default: *blue
   info:
-    fgColor: *steel
-    sectionColor: *blue
-    cpuColor: *blue
-    memColor: *cadet
-    k9sRevColor: *mslate
+    fgColor: *blue
+    sectionColor: *fuchsia
+    cpuColor: *red
+    memColor: *green
+    k9sRevColor: *cyan
   help:
-    fgColor: *fg
+    fgColor: *blue
     bgColor: *bg
-    sectionColor: *mslate
-    keyColor: *corn
-    numKeyColor: *blue
+    sectionColor: *red
+    keyColor: *fuchsia
+    numKeyColor: *green
   dialog:
-    fgColor: *fg
+    fgColor: *blue
     bgColor: *bg
     buttonFgColor: *blue
     buttonBgColor: *bg
-    buttonFocusFgColor: *corn
+    buttonFocusFgColor: *fuchsia
     buttonFocusBgColor: *bg
-    labelFgColor: *corn
-    fieldFgColor: *blue
+    labelFgColor: *red
+    fieldFgColor: *green
   frame:
     border:
-      fgColor: *highlight
-      focusColor: *blue
+      fgColor: *cyan
+      focusColor: *fuchsia
     menu:
-      fgColor: *steel
-      fgStyle: "normal"
-      keyColor: *corn
-      numKeyColor: *corn
-    crumbs:
       fgColor: *blue
+      fgStyle: "normal"
+      keyColor: *fuchsia
+      numKeyColor: *green
+    crumbs:
+      fgColor: *cyan
       bgColor: *bg
-      activeColor: *corn
+      activeColor: *fuchsia
     status:
-      newColor: *cadet
-      modifyColor: *blue
+      newColor: *cyan
+      modifyColor: *yellow
       addColor: *green
-      pendingColor: *corn
-      errorColor: *err
-      highlightColor: *corn
-      killColor: *mslate
+      pendingColor: *fuchsia
+      errorColor: *red
+      highlightColor: *fuchsia
+      killColor: *red
       completedColor: *green
     title:
-      fgColor: *blue
+      fgColor: *red
       bgColor: *bg
-      highlightColor: *mslate
-      counterColor: *fg
-      filterColor: *blue
+      highlightColor: *fuchsia
+      counterColor: *green
+      filterColor: *cyan
   views:
     table:
       fgColor: *fg
       bgColor: *bg
-      cursorFgColor: *corn
+      cursorFgColor: *green
       cursorBgColor: *bg
-      markColor: *corn
+      markColor: *fuchsia
       header:
-        fgColor: *steel
+        fgColor: *red
         bgColor: *bg
-        sorterColor: *cadet
+        sorterColor: *fuchsia
     xray:
       fgColor: *blue
       bgColor: *bg
-      cursorColor: *fg
-      graphicColor: *corn
+      cursorColor: *green
+      graphicColor: *fuchsia
       showIcons: false
     charts:
       bgColor: *bg
       defaultDialColors:
         - *blue
-        - *err
+        - *red
+        - *green
+        - *fuchsia
+        - *cyan
       defaultChartColors:
         - *blue
-        - *err
+        - *red
+        - *green
+        - *fuchsia
+        - *cyan
     yaml:
-      keyColor: *err
-      colonColor: *steel
-      valueColor: *fg
+      keyColor: *fuchsia
+      colonColor: *cyan
+      valueColor: *green
     logs:
-      fgColor: *fg
+      fgColor: *blue
       bgColor: *bg
       indicator:
-        fgColor: *blue
+        fgColor: *cyan
         bgColor: *bg
-        toggleOnColor: *err
-        toggleOffColor: *gray
+        toggleOnColor: *red
+        toggleOffColor: *fuchsia
     help:
-      fgColor: *steel
+      fgColor: *blue
       bgColor: *bg
       indicator:
-        fgColor: *blue
+        fgColor: *fuchsia
