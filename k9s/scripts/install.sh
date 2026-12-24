@@ -45,9 +45,24 @@ open(path, "w", encoding="utf-8").write(text)
 PY
 fi
 
-# 3) TERM=xterm-256color：SecureCRT 等终端下必须，否则 #ffffff 被降级为 ANSI 白(#C0C0C0)灰底
-grep -q '^export TERM=xterm-256color' /root/.bashrc || echo 'export TERM=xterm-256color' >> /root/.bashrc
-grep -q '^export COLORTERM=truecolor' /root/.bashrc || echo 'export COLORTERM=truecolor' >> /root/.bashrc
+# 3) 强制标准 ANSI 16 色：避免网页终端不解析 38;2;R;G;B 真彩序列导致前景全黑
+sed -i '/^export TERM=/d; /^export COLORTERM=/d; /^unset COLORTERM$/d' /root/.bashrc
+echo 'export TERM=xterm' >> /root/.bashrc
+echo 'unset COLORTERM' >> /root/.bashrc
+
+# 4) wrapper：无论登录 shell 是否读取 .bashrc，启动 k9s 时都强制 TERM=xterm 且清除 COLORTERM
+if [ -f /usr/local/bin/k9s ] && [ ! -f /usr/local/bin/k9s.bin ]; then
+  mv /usr/local/bin/k9s /usr/local/bin/k9s.bin
+fi
+if [ -f /usr/local/bin/k9s.bin ]; then
+  cat > /usr/local/bin/k9s <<'EOF'
+#!/usr/bin/env bash
+export TERM=xterm
+unset COLORTERM
+exec /usr/local/bin/k9s.bin "$@"
+EOF
+  chmod 755 /usr/local/bin/k9s
+fi
 
 echo "--- k9s version ---"
 k9s version

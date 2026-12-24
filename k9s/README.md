@@ -18,3 +18,7 @@ k9s
 ## 安装脚本
 
 `scripts/install.sh` 会自动下载（失败回退至代理 `http://10.20.50.4:10809`）、安装 `/usr/local/bin/k9s` 并复制白色皮肤配置。
+
+## 终端颜色兼容
+
+网页终端常不解析 24 位真彩序列（`38;2;R;G;B`），导致 k9s 前景色退化为默认黑字。安装脚本会把二进制移到 `/usr/local/bin/k9s.bin`，并创建 `/usr/local/bin/k9s` wrapper 强制 `TERM=xterm` + `unset COLORTERM`，使 k9s 输出最通用的标准 ANSI 16 色序列（蓝字 `34` + 白底 `47`），同时在 `/root/.bashrc` 中做同样设置。安装或更新皮肤后需退出并重新运行 `k9s` 才会生效。

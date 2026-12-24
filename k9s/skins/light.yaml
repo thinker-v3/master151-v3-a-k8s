@@ -3,7 +3,7 @@
 # 前景色使用标准颜色名（blue/magenta/red/green），16 色/256 色/真彩终端均能显示彩色，
 # 避免 #RRGGBB 在部分终端被降级为默认黑色；背景色保持 #ffffff 及蓝底高亮不变。
 # 配套：/root/.config/k9s/config.yaml -> k9s.ui.skin: light
-#       /root/.bashrc -> export TERM=xterm-256color ; export COLORTERM=truecolor
+#       /usr/local/bin/k9s wrapper -> export TERM=xterm ; unset COLORTERM（强制标准 ANSI 16 色）
 # -----------------------------------------------------------------------------
 
 # Styles...
