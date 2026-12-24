@@ -1,33 +1,32 @@
-# k9s v0.60.0（白底 + 多彩字体）
+# k9s v0.60.0（纯白背景 + 蓝色字体）
 
-在 4 台节点（master151-v3、node152/153/154-v3）均卸载重装 k9s v0.60.0，背景保持原来的白色不变，字体为彩色 ANSI 16 色。
+在 4 台节点（master151-v3、node152/153/154-v3）均卸载重装 k9s v0.60.0：**纯白背景（#ffffff）+ 蓝色字体**，背景不动。
 
-## 皮肤（v2 定版）
+## 关键：为什么之前一直是灰色背景
 
-- 生效文件：`skins/light.yaml`，部署到每台节点 `/root/.config/k9s/skins/light.yaml`，由 `config.yaml` 的 `k9s.ui.skin: light` 启用
-- 背景：所有 `bgColor` 统一 `#ffffff`（在 `TERM=xterm` 下输出 ANSI `47`，即网页终端中的白色），背景保持不动
-- 前景：正文/标签蓝 `34`、快捷键/Logo/边框/面包屑品红 `35`、数字快捷键/内存/光标行绿 `32`、标题/CPU/键名红 `31`、YAML 值绿、状态红/绿/黄/青
-- 关键坑：tcell 中颜色名 `magenta` 会被降级成蓝色 `34`，必须用 `fuchsia` 才输出品红 `35`；`#RRGGBB` 与 24 位真彩 `38;2;...` 在网页终端会退化为黑字，一律不用
+用户网页终端的 ANSI 调色板里：
+- ANSI `47`（white / 普通白）= 灰色 `#c0c0c0` ← 之前一直用这个，所以背景发灰
+- ANSI `107`（bright white / 亮白）= 纯白 `#ffffff` ← 正确语义
+- ANSI `34`（blue）= 蓝色 `#0000ff`
 
-## 使用
+因此最终版在 PTY 输出层把所有背景强制改写为 `107`、所有前景强制改写为 `34`；皮肤文件 `skins/light.yaml` 也全设为蓝字白底，二者一致。
+
+## 文件与部署
+
+- `skins/light.yaml` → `/root/.config/k9s/skins/light.yaml`，由 `config.yaml` 的 `k9s.ui.skin: light` 启用
+- `scripts/k9s-filter.py` → `/usr/local/lib/k9s/k9s-filter.py`，由 `/usr/local/bin/k9s` wrapper（原二进制 `/usr/local/bin/k9s.bin`）拉起，强制 `TERM=xterm`、`unset COLORTERM`
+- `/root/.bashrc` 同步 `export TERM=xterm`、`unset COLORTERM`
+- 过滤器 v3：每条 SGR 序列末尾统一追加 `34;107`，忽略 dim(`2`) 与 reverse(`7`)，丢弃 24 位真彩与 256 色序列，彻底杜绝灰底、蓝底、黑字、杂色字
+
+## 使用与重装
 
 ```bash
 ssh root@10.20.50.151
 k9s
 ```
 
-更新皮肤/脚本后需 **退出当前 k9s 进程** 再重新输入 `k9s` 才会加载。
+更新后需 **退出当前 k9s 进程** 再重新输入 `k9s`。
 
-## 卸载重装
+`scripts/install.sh` 每次执行都是干净卸载重装：结束旧进程、删除 `/usr/local/bin/k9s`、`k9s.bin`、`/usr/local/lib/k9s`、`/root/.config/k9s`，再全新部署（同版本二进制短暂缓存到 `/tmp/k9s.bin.keep` 复用，避免四节点重复下载 139MB）。
 
-`scripts/install.sh` 每次执行都是干净重装：结束旧 k9s 进程，删除 `/usr/local/bin/k9s`、`k9s.bin`、`/usr/local/lib/k9s`、`/root/.config/k9s`，再从官方包（失败回退代理 `http://10.20.50.4:10809`）重装二进制并部署皮肤、配置、wrapper 与过滤器。同版本原二进制会短暂缓存到 `/tmp/k9s.bin.keep` 复用，避免四节点重复下载 139MB。
-
-## 终端颜色兼容
-
-`/usr/local/bin/k9s` 是 wrapper（原二进制为 `/usr/local/bin/k9s.bin`）：强制 `TERM=xterm`、`unset COLORTERM`，并经由 `scripts/k9s-filter.py`（部署于 `/usr/local/lib/k9s/k9s-filter.py`）做 PTY 输出过滤：
-
-- 所有背景码（`40`-`46`、`100`-`106`、`48;2;...`）统一映射为 `47`/`107` → 背景永远是白色，彻底杜绝 tview 默认蓝底 `44` 或黑底
-- 黑色前景 `30`/`90` 及 `38;2;...` 映射为青/蓝 → 永不出黑字
-- 其余彩色前景（红/绿/黄/蓝/品红/青）原样透传，保留皮肤的彩色效果
-
-`/root/.bashrc` 同步 `export TERM=xterm` 与 `unset COLORTERM`。实测首屏前景分布 `34/35/37/31/32`，背景仅 `47`，无任何 `44` 或真彩序列。
+实测首屏：前景仅 `34`（478 次），背景仅 `107`（478 次），`47`/`44`/真彩序列均为 0。

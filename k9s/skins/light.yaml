@@ -1,28 +1,24 @@
 # -----------------------------------------------------------------------------
-# k9s 白色背景 + 多彩标准 ANSI 字体皮肤（v2，一次性定版）
+# k9s 纯白背景 + 蓝色字体皮肤（v3 定版）
 #
-# 关键点：
-#   1) 所有背景一律 "#ffffff"：在 TERM=xterm 下映射为 ANSI 47（用户网页终端里的白色），
-#      背景保持不动，不再出现蓝底/黑底。
-#   2) 前景色只用 tcell 能稳定映射到 ANSI 16 色的颜色名：
-#      red/green/lime/yellow/blue/cyan/fuchsia（注意：tcell 中 "magenta" 会退化为蓝色 34，
-#      必须用 "fuchsia" 才输出 ANSI 35 品红；不使用 #RRGGBB 或 24 位真彩）。
-#   3) 不同区域分配不同颜色：正文蓝、快捷键品红、标题红、边框青、表头红、内存绿、
-#      CPU 红、版本青、YAML 键品红/值绿、状态红绿黄青，整体彩色可读。
-# 配套：
-#   /root/.config/k9s/config.yaml -> k9s.ui.skin: light
-#   /usr/local/bin/k9s -> wrapper（TERM=xterm, unset COLORTERM）+ PTY 输出过滤
+# 用户要求：纯白背景 + 蓝色字体，背景不动。
+# 说明：该网页终端的 ANSI 47(white) 显示为灰色 #c0c0c0；ANSI 107(bright white)
+#       才是纯白 #ffffff。由 /usr/local/bin/k9s wrapper 的 PTY 过滤器统一把
+#       所有背景输出为 107、所有前景输出为 34(blue)，皮肤本身也全设为蓝字白底。
+# 配套：/root/.config/k9s/config.yaml -> k9s.ui.skin: light
+#       /usr/local/bin/k9s -> TERM=xterm + /usr/local/lib/k9s/k9s-filter.py
 # -----------------------------------------------------------------------------
+
 
 # Styles (ANSI 16 palette only)
 fg: &fg "blue"
 bg: &bg "#ffffff"
 blue: &blue "blue"
-cyan: &cyan "cyan"
-fuchsia: &fuchsia "fuchsia"
-red: &red "red"
-green: &green "green"
-yellow: &yellow "yellow"
+cyan: &cyan "blue"
+fuchsia: &fuchsia "blue"
+red: &red "blue"
+green: &green "blue"
+yellow: &yellow "blue"
 
 # Skin...
 k9s:
