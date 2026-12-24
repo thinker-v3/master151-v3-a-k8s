@@ -9,6 +9,12 @@
 - `TERM=xterm-256color` + `unset COLORTERM`：皮肤中 `navy` 映射为前景 `34`（蓝），`#ffffff` 映射为背景 `107`（纯白）。
 - k9s v0.60 会忽略 `views.table.cursorBgColor`，光标行落回 tview 默认 `44/104`（蓝底），故仍需 PTY 输出过滤统一改写 SGR 为 `34;107`。
 
+## v6：修复所有快捷键失灵 / `^[[A` 被当成文字输入（真正根因）
+
+wrapper 必须把**外层终端**置为 raw 模式（关 ICANON/ECHO/ISIG），否则单个按键与方向键转义序列会被外层 TTY 行规程缓冲到回车才放行，并原样回显成 `^[[A`，k9s 根本收不到热键。v4/v5 的 `make_raw()` 把 `tcgetattr()` 的返回下标写错（lflag 应是 `[3]`，误写成 `[2]` 的 cflag），raw 模式从未生效。v6 修正下标并保存/恢复原始 termios。
+
+实测无需回车：`?` 打开/关闭帮助、`j` 与方向键移动光标、`/` 输入 `argocd` 实时过滤、Enter 确认、Ctrl+C 退出码 0；输出中 `^[[` 字面量为 0，前景仅 `34`、背景仅 `107`。
+
 ## v5：修复 Ctrl+C 导致 wrapper 崩溃
 
 Ctrl+C 会向前台进程组（即 wrapper）发 SIGINT；Python 默认抛 `KeyboardInterrupt`，导致 wrapper 打印 traceback 并异常退出、k9s 随之乱套。v5 捕获 SIGINT 并向子进程 PTY 写入 `\x03`（VINTR），由内核向 k9s 发送 SIGINT 正常退出；同时忽略 SIGPIPE/SIGQUIT、转发 SIGTERM，`waitpid` 可重入。实测方向键、`/argocd` 过滤、Ctrl+C 退出码 0，无 traceback。

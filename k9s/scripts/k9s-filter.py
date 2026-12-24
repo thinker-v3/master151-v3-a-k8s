@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""k9s PTY output filter (v5) — pure white + blue font, native keys & signals.
+"""k9s PTY output filter (v6) — pure white + blue font, raw-mode hotkeys.
 
 Background: k9s v0.60 ignores views.table.cursorBgColor and falls back to tview's
 default 44/104 (blue background), while this web terminal renders ANSI 47 as gray
@@ -16,6 +16,11 @@ v4 fixes:
 v5 fixes:
   * SIGINT/SIGTERM forwarding: Ctrl+C no longer raises KeyboardInterrupt in the
     Python wrapper (which previously crashed with traceback and broke k9s).
+v6 fixes:
+  * put BOTH the outer terminal and child PTY into raw mode (ICANON/ECHO/ISIG
+    off) and restore on exit. Previously the outer TTY's canonical mode buffered
+    single keys until Enter and echoed arrow keys literally as ^[[A, so no
+    hotkey ever reached k9s.
 """
 import fcntl
 import os
@@ -81,6 +86,27 @@ def sync_winsize(src, dst):
         pass
 
 
+def make_raw(fd):
+    """Put a TTY into raw mode: no ICANON/ECHO/ISIG, pass every byte immediately.
+    Returns the original attrs so the caller can restore them on exit."""
+    orig = termios.tcgetattr(fd)
+    attrs = list(orig)
+    attrs[6] = list(orig[6])
+    attrs[0] &= ~(termios.IGNBRK | termios.BRKINT | termios.PARMRK |
+                  termios.ISTRIP | termios.INLCR | termios.IGNCR |
+                  termios.ICRNL | termios.IXON)
+    attrs[1] &= ~termios.OPOST
+    # tcgetattr() layout: [0]=iflag [1]=oflag [2]=cflag [3]=lflag
+    attrs[3] &= ~(termios.ECHO | termios.ECHONL | termios.ICANON |
+                  termios.ISIG | termios.IEXTEN)
+    attrs[2] &= ~(termios.CSIZE | termios.PARENB)
+    attrs[2] |= termios.CS8
+    attrs[6][termios.VMIN] = 1
+    attrs[6][termios.VTIME] = 0
+    termios.tcsetattr(fd, termios.TCSADRAIN, attrs)
+    return orig
+
+
 def main():
     os.environ["TERM"] = "xterm-256color"
     os.environ.pop("COLORTERM", None)
@@ -88,8 +114,14 @@ def main():
     if not os.isatty(0) or not os.isatty(1):
         os.execv(BIN, [BIN] + sys.argv[1:])
 
+    # CRITICAL: the outer terminal is in canonical mode (ICANON|ECHO) by default.
+    # Without raw mode, single keystrokes and arrow escape sequences are buffered
+    # until Enter and echoed literally as ^[[A, so k9s never sees any hotkey.
+    saved_attrs = make_raw(0)
+
     pid, fd = pty.fork()
     if pid == 0:
+        make_raw(0)
         os.execv(BIN, [BIN] + sys.argv[1:])
 
     sync_winsize(0, fd)
@@ -153,6 +185,10 @@ def main():
             if safe and not write_all(1, patch(safe)):
                 break
     finally:
+        try:
+            termios.tcsetattr(0, termios.TCSADRAIN, saved_attrs)
+        except (OSError, termios.error):
+            pass
         while True:
             try:
                 _, status = os.waitpid(pid, 0)
