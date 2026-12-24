@@ -21,4 +21,4 @@ k9s
 
 ## 终端颜色兼容
 
-网页终端常不解析 24 位真彩序列（`38;2;R;G;B`），导致 k9s 前景色退化为默认黑字。安装脚本会把二进制移到 `/usr/local/bin/k9s.bin`，并创建 `/usr/local/bin/k9s` wrapper 强制 `TERM=xterm` + `unset COLORTERM`，使 k9s 输出最通用的标准 ANSI 16 色序列（蓝字 `34` + 白底 `47`），同时在 `/root/.bashrc` 中做同样设置。安装或更新皮肤后需退出并重新运行 `k9s` 才会生效。
+网页终端常不解析 24 位真彩序列（`38;2;R;G;B`），导致 k9s 前景色退化为默认黑字。安装脚本会把二进制移到 `/usr/local/bin/k9s.bin`，并创建 `/usr/local/bin/k9s` wrapper：强制 `TERM=xterm` + `unset COLORTERM`，并经由 `scripts/k9s-filter.py`（部署于 `/usr/local/lib/k9s/k9s-filter.py`）做 PTY 输出过滤，把 k9s 未应用 `cursorBgColor` 时落回的 tview 默认蓝底 `44`/`104` 替换为纯白底 `47`/`107` + 品红粗体字 `35`/`95`。`/root/.bashrc` 也同步了 TERM/COLORTERM。安装或更新后需退出并重新运行 `k9s` 才会生效。

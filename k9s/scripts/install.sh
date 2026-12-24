@@ -50,16 +50,19 @@ sed -i '/^export TERM=/d; /^export COLORTERM=/d; /^unset COLORTERM$/d' /root/.ba
 echo 'export TERM=xterm' >> /root/.bashrc
 echo 'unset COLORTERM' >> /root/.bashrc
 
-# 4) wrapper：无论登录 shell 是否读取 .bashrc，启动 k9s 时都强制 TERM=xterm 且清除 COLORTERM
+# 4) wrapper + 输出过滤器：强制 TERM=xterm 清除 COLORTERM，并把 tview 默认蓝底(44/104)替换为纯白底+品红粗体字
 if [ -f /usr/local/bin/k9s ] && [ ! -f /usr/local/bin/k9s.bin ]; then
   mv /usr/local/bin/k9s /usr/local/bin/k9s.bin
 fi
 if [ -f /usr/local/bin/k9s.bin ]; then
+  FILTER_SRC="${SCRIPT_DIR}/k9s-filter.py"
+  [ -f "$FILTER_SRC" ] || FILTER_SRC="/root/k9s-filter.py"
+  mkdir -p /usr/local/lib/k9s
+  cp -f "$FILTER_SRC" /usr/local/lib/k9s/k9s-filter.py
+  chmod 755 /usr/local/lib/k9s/k9s-filter.py
   cat > /usr/local/bin/k9s <<'EOF'
 #!/usr/bin/env bash
-export TERM=xterm
-unset COLORTERM
-exec /usr/local/bin/k9s.bin "$@"
+exec /usr/bin/python3 /usr/local/lib/k9s/k9s-filter.py "$@"
 EOF
   chmod 755 /usr/local/bin/k9s
 fi
