@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""k9s PTY output filter (v6) — pure white + blue font, raw-mode hotkeys.
+"""k9s PTY output filter (v7) — pure white + blue font, raw-mode hotkeys, Shift+arrows.
 
 Background: k9s v0.60 ignores views.table.cursorBgColor and falls back to tview's
 default 44/104 (blue background), while this web terminal renders ANSI 47 as gray
@@ -21,6 +21,9 @@ v6 fixes:
     off) and restore on exit. Previously the outer TTY's canonical mode buffered
     single keys until Enter and echoed arrow keys literally as ^[[A, so no
     hotkey ever reached k9s.
+v7 fixes:
+  * normalize non-standard Shift+arrow encodings emitted by web terminals
+    (\\x1b[C;2, \\x1bO2C, ...) into k9s/tcell's expected \\x1b[1;2C form.
 """
 import fcntl
 import os
@@ -36,6 +39,25 @@ BIN = "/usr/local/bin/k9s.bin"
 SGR_RE = re.compile(rb"\x1b\[([0-9;]*)m")
 PARTIAL_SGR_RE = re.compile(rb"\x1b\[[0-9;]*\Z")
 KEEP = {"0", "1", "22"}
+
+# Web terminals disagree on Shift+arrow encoding. k9s (tcell with
+# TERM=xterm-256color / terminfo kLFT,kRGT,kri,kind) ONLY understands
+# CSI 1;2 <A/B/C/D>. Normalize the other common variants on input.
+IN_SHIFT_ARROW_RE = re.compile(
+    rb"\x1b(?:\[1;2([ABCD])|\[([ABCD]);2|O2([ABCD])|O([abcd]))"
+)
+# Prefixes that cannot be a complete keystroke on their own -> hold across reads.
+IN_HOLD_PREFIXES = (
+    b"\x1b", b"\x1bO", b"\x1bO2",
+    b"\x1b[", b"\x1b[1", b"\x1b[1;", b"\x1b[1;2",
+)
+
+
+def normalize_input(data: bytes) -> bytes:
+    def repl(m):
+        d = m.group(1) or m.group(2) or m.group(3) or m.group(4)
+        return b"\x1b[1;2" + d.upper()
+    return IN_SHIFT_ARROW_RE.sub(repl, data)
 
 
 def write_all(fd, data: bytes):
@@ -143,12 +165,17 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: os.kill(pid, signal.SIGTERM))
 
     def input_loop():
+        held = b""
         try:
             while True:
                 data = os.read(0, 4096)
                 if not data:
                     break
-                if not write_all(fd, data):
+                held += data
+                hold = next((p for p in IN_HOLD_PREFIXES if held.endswith(p)), b"")
+                safe = held[:-len(hold)] if hold else held
+                held = hold
+                if safe and not write_all(fd, normalize_input(safe)):
                     break
         except OSError:
             pass

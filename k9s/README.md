@@ -9,6 +9,14 @@
 - `TERM=xterm-256color` + `unset COLORTERM`：皮肤中 `navy` 映射为前景 `34`（蓝），`#ffffff` 映射为背景 `107`（纯白）。
 - k9s v0.60 会忽略 `views.table.cursorBgColor`，光标行落回 tview 默认 `44/104`（蓝底），故仍需 PTY 输出过滤统一改写 SGR 为 `34;107`。
 
+## v7：修复 Shift+方向键（列选择）失灵
+
+k9s v0.60 用 tcell + `TERM=xterm-256color`，只识别标准 CSI 修改键 `\x1b[1;2A/B/C/D`（terminfo `kri/kind/kLFT/kRGT`），其中 `shift-left` = SelectPrevious Column、`shift-right` = SelectNext Column。网页终端常发非标准变体（如 `\x1b[C;2`、`\x1bO2C`、`\x1bOc`），k9s 会直接忽略。
+
+v7 在 wrapper 的 stdin → PTY 输入层增加 `normalize_input()`，把上述变体统一归一化成 `\x1b[1;2<方向>`，并对无法独立成键的转义前缀跨读缓冲，普通方向键与其他按键原样透传。
+
+实测 4 种变体 `\x1b[1;2C`、`\x1b[C;2`、`\x1bO2C`、`\x1bOc` 均触发列选择（表头从 NAMESPACE 切到 NAME），`\x1bO2D` 切回；普通 `\x1b[C` 不误触发；`?`、`j`、`/argocd`、Ctrl+C 回归正常；颜色仍仅 `34`/`107`。
+
 ## v6：修复所有快捷键失灵 / `^[[A` 被当成文字输入（真正根因）
 
 wrapper 必须把**外层终端**置为 raw 模式（关 ICANON/ECHO/ISIG），否则单个按键与方向键转义序列会被外层 TTY 行规程缓冲到回车才放行，并原样回显成 `^[[A`，k9s 根本收不到热键。v4/v5 的 `make_raw()` 把 `tcgetattr()` 的返回下标写错（lflag 应是 `[3]`，误写成 `[2]` 的 cflag），raw 模式从未生效。v6 修正下标并保存/恢复原始 termios。
